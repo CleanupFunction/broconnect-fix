@@ -324,25 +324,59 @@
 
     if (!config.enabled || tiles.length === 0) {
       for (const tile of tiles) tile.classList.remove('bc-side-hidden');
-      currentSide.classList.remove('bc-side-expanded');
+      currentSide.classList.remove('bc-side-expanded', 'bc-side-2col');
+      currentSide.style.removeProperty('--bc-side-w');
       removeMoreTile(currentSide);
       return;
     }
 
-    const sideStyle = window.getComputedStyle(currentSide);
-    const isRow = sideStyle.flexDirection === 'row';
-    const gap = parseFloat(sideStyle.gap || '8') || 8;
-    const rect = currentSide.getBoundingClientRect();
+    const spotlight = currentSide.closest('.r-spotlight');
+    const spotRect = spotlight ? spotlight.getBoundingClientRect() : null;
+    const isDesktop = window.innerWidth > 768 && spotRect && spotRect.width > 0 && spotRect.height > 0;
+    const gap = 8;
 
-    const availSpan = isRow ? rect.width : rect.height;
-    if (availSpan <= 0) return;
+    // Check if we have spare horizontal space next to a 16:9 main stage to expand side strip to 2 columns
+    let useTwoCol = false;
+    let twoColWidth = 340;
+    let maxVisible = 1;
 
-    // Determine single side tile span along the main axis
-    const tileSpan = isRow
-      ? 140
-      : (currentSide.clientWidth - parseFloat(sideStyle.paddingRight || '0')) * (9 / 16);
+    if (isDesktop) {
+      const idealMainW = spotRect.height * (16 / 9);
+      const spareForSide = spotRect.width - idealMainW - 10;
+      const oneColTileH = 200 * (9 / 16);
+      const oneColMax = Math.max(1, Math.floor((spotRect.height + gap) / (oneColTileH + gap)));
 
-    const maxVisible = Math.max(1, Math.floor((availSpan + gap) / (tileSpan + gap)));
+      if (tiles.length > oneColMax && spareForSide >= 300) {
+        useTwoCol = true;
+        twoColWidth = Math.min(380, Math.floor(spareForSide));
+        const colW = (twoColWidth - gap - 2) / 2;
+        const twoColTileH = colW * (9 / 16);
+        const rowsFit = Math.max(1, Math.floor((spotRect.height + gap) / (twoColTileH + gap)));
+        maxVisible = rowsFit * 2;
+      } else {
+        maxVisible = oneColMax;
+      }
+    }
+
+    if (useTwoCol) {
+      currentSide.classList.add('bc-side-2col');
+      currentSide.style.setProperty('--bc-side-w', `${twoColWidth}px`);
+    } else {
+      currentSide.classList.remove('bc-side-2col');
+      currentSide.style.removeProperty('--bc-side-w');
+
+      const sideStyle = window.getComputedStyle(currentSide);
+      const isRow = sideStyle.flexDirection === 'row';
+      const actualGap = parseFloat(sideStyle.gap || '8') || 8;
+      const rect = currentSide.getBoundingClientRect();
+      const availSpan = isRow ? rect.width : rect.height;
+      if (availSpan <= 0) return;
+
+      const tileSpan = isRow
+        ? 140
+        : (currentSide.clientWidth - parseFloat(sideStyle.paddingRight || '0')) * (9 / 16);
+      maxVisible = Math.max(1, Math.floor((availSpan + actualGap) / (tileSpan + actualGap)));
+    }
 
     if (tiles.length <= maxVisible) {
       sideExpanded = false;
