@@ -14,8 +14,15 @@
     aspectRatio: 16 / 9,
     gap: 10,
     maxCols: 0,
-    animate: true
+    animate: true,
+    highlightSpeaker: true
   };
+
+  function syncBridgeFlags() {
+    document.documentElement.dataset.bcHighlightSpeaker =
+      config.enabled && config.highlightSpeaker ? 'true' : 'false';
+  }
+  syncBridgeFlags();
 
   // Grid state management
   let currentGrid = null;
@@ -30,18 +37,21 @@
   let currentSide = null;
   let sideResizeObserver = null;
   let sideMutationObserver = null;
+  let sideSpeakObserver = null;
   let sideRafId = null;
   let sideExpanded = false;
   let ignoreSideMutation = false;
 
   // Load user settings if available
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
-    chrome.storage.sync.get(['enabled', 'aspectRatio', 'gap', 'maxCols', 'animate'], (items) => {
+    chrome.storage.sync.get(['enabled', 'aspectRatio', 'gap', 'maxCols', 'animate', 'highlightSpeaker'], (items) => {
       if (items.enabled !== undefined) config.enabled = items.enabled;
       if (items.aspectRatio) config.aspectRatio = parseFloat(items.aspectRatio);
       if (items.gap !== undefined) config.gap = parseInt(items.gap, 10);
       if (items.maxCols !== undefined) config.maxCols = parseInt(items.maxCols, 10);
       if (items.animate !== undefined) config.animate = items.animate;
+      if (items.highlightSpeaker !== undefined) config.highlightSpeaker = items.highlightSpeaker;
+      syncBridgeFlags();
       lastLayoutKey = '';
       scheduleUpdate();
       scheduleSideUpdate();
@@ -54,6 +64,8 @@
         if (changes.gap) config.gap = parseInt(changes.gap.newValue, 10);
         if (changes.maxCols) config.maxCols = parseInt(changes.maxCols.newValue, 10);
         if (changes.animate) config.animate = changes.animate.newValue;
+        if (changes.highlightSpeaker) config.highlightSpeaker = changes.highlightSpeaker.newValue;
+        syncBridgeFlags();
         lastLayoutKey = '';
         scheduleUpdate();
         scheduleSideUpdate();
@@ -364,20 +376,35 @@
     });
 
     const hiddenCount = hiddenTiles.length;
-    const initials = hiddenTiles.slice(0, 3).map((t) => {
-      const name = t.querySelector('.r-tile-name')?.textContent?.trim() ||
-                   t.querySelector('.r-avatar-name')?.textContent?.trim() || '?';
-      return name.charAt(0).toUpperCase();
-    });
+    const speakingHidden = hiddenTiles.filter((t) => t.getAttribute('data-bc-speaking') === 'true');
+    const getTileName = (t) =>
+      t.querySelector('.r-tile-name')?.textContent?.trim() ||
+      t.querySelector('.r-avatar-name')?.textContent?.trim() || '?';
+
+    const initials = (speakingHidden.length > 0 ? speakingHidden : hiddenTiles)
+      .slice(0, 3)
+      .map((t) => getTileName(t).charAt(0).toUpperCase());
 
     const btn = getOrCreateMoreTile(currentSide);
-    btn.className = 'bc-more-tile';
+    btn.className = speakingHidden.length > 0 ? 'bc-more-tile bc-more-speaking' : 'bc-more-tile';
     btn.title = `Show ${hiddenCount} more participants`;
+
+    const escapeHtml = (str) =>
+      str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    let subLabel = `+${hiddenCount} more`;
+    if (speakingHidden.length === 1) {
+      const firstName = escapeHtml(getTileName(speakingHidden[0]).split(/\s+/)[0]);
+      subLabel = `+${hiddenCount} · ${firstName} speaking`;
+    } else if (speakingHidden.length > 1) {
+      subLabel = `+${hiddenCount} · ${speakingHidden.length} speaking`;
+    }
+
     btn.innerHTML = `
       <div class="bc-more-avatars">
-        ${initials.map((ch) => `<span class="bc-more-avatar">${ch}</span>`).join('')}
+        ${initials.map((ch) => `<span class="bc-more-avatar">${escapeHtml(ch)}</span>`).join('')}
       </div>
-      <span class="bc-more-label">+${hiddenCount} more</span>
+      <span class="bc-more-label">${subLabel}</span>
     `;
   }
 
@@ -452,6 +479,15 @@
       subtree: false
     });
 
+    sideSpeakObserver = new MutationObserver(() => {
+      if (!sideExpanded) scheduleSideUpdate();
+    });
+    sideSpeakObserver.observe(currentSide, {
+      attributes: true,
+      attributeFilter: ['data-bc-speaking'],
+      subtree: true
+    });
+
     scheduleSideUpdate();
   }
 
@@ -463,6 +499,10 @@
     if (sideMutationObserver) {
       sideMutationObserver.disconnect();
       sideMutationObserver = null;
+    }
+    if (sideSpeakObserver) {
+      sideSpeakObserver.disconnect();
+      sideSpeakObserver = null;
     }
     if (currentSide) {
       removeMoreTile(currentSide);

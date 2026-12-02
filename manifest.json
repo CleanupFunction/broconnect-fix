@@ -21,6 +21,16 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://connect.brototype.com/j/*"
+      ],
+      "js": [
+        "speaker-bridge.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
     }
   ],
   "action": {

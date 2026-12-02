@@ -287,3 +287,119 @@
     height: 90px;
   }
 }
+
+/* ==========================================================================
+   7. Active Speaker Highlight (Google Meet-style ring, waveform & halo)
+   ========================================================================== */
+
+.r-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0 rgba(138, 180, 248, 0);
+  pointer-events: none;
+  z-index: 5;
+  transition: box-shadow 0.16s ease-out;
+}
+
+.r-tile[data-bc-speaking="true"]::after {
+  box-shadow: inset 0 0 0 3px #8ab4f8;
+}
+
+.r-tile-empty[data-bc-speaking="true"] .r-avatar-circle {
+  box-shadow:
+    0 0 0 2px #8ab4f8,
+    0 0 0 calc(4px + var(--bc-audio-level, 0.3) * 8px) rgba(138, 180, 248, 0.28) !important;
+  transition: box-shadow 0.14s ease-out;
+}
+
+.bc-speak-bars {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(26, 115, 232, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.16s ease-out, transform 0.16s ease-out;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.r-tile[data-bc-speaking="true"] > .bc-speak-bars {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.r-tile[data-bc-speaking="true"] .r-tile-bottom {
+  padding-right: 38px !important;
+}
+
+.bc-speak-bars span {
+  display: block;
+  width: 2.5px;
+  height: 5px;
+  border-radius: 2px;
+  background: #ffffff;
+  transform-origin: center;
+}
+
+.r-tile[data-bc-speaking="true"] > .bc-speak-bars span:nth-child(1) {
+  animation: bc-bar-wave 0.68s ease-in-out infinite;
+}
+
+.r-tile[data-bc-speaking="true"] > .bc-speak-bars span:nth-child(2) {
+  animation: bc-bar-wave 0.56s ease-in-out 0.14s infinite;
+}
+
+.r-tile[data-bc-speaking="true"] > .bc-speak-bars span:nth-child(3) {
+  animation: bc-bar-wave 0.68s ease-in-out 0.28s infinite;
+}
+
+@keyframes bc-bar-wave {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: calc(8px + var(--bc-audio-level, 0.5) * 6px);
+  }
+}
+
+.r-tiles-grid[data-tile-density="tiny"] .bc-speak-bars {
+  width: 18px;
+  height: 18px;
+  bottom: 4px;
+  right: 4px;
+  gap: 1.5px;
+}
+
+.r-tiles-grid[data-tile-density="tiny"] .bc-speak-bars span {
+  width: 2px;
+}
+
+.r-tiles-grid[data-tile-density="tiny"] .r-tile[data-bc-speaking="true"] .r-tile-bottom {
+  padding-right: 26px !important;
+}
+
+.bc-more-tile.bc-more-speaking {
+  border-color: #8ab4f8 !important;
+  box-shadow: inset 0 0 0 2px #8ab4f8, 0 0 12px rgba(138, 180, 248, 0.22);
+}
+
+.bc-more-tile.bc-more-speaking .bc-more-avatar {
+  border-color: #8ab4f8;
+  background: rgba(138, 180, 248, 0.28);
+  color: #e8f0fe;
+}
+
+.bc-more-tile.bc-more-speaking .bc-more-label {
+  color: #8ab4f8;
+}
