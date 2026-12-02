@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Connect Grid Optimizer</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b26;
+      --border: #282d3f;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      width: 280px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: #10b981;
+      background: rgba(16, 185, 129, 0.12);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    select, input[type="range"] {
+      width: 100%;
+      box-sizing: border-box;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    select:focus {
+      border-color: var(--primary);
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 8px 0;
+    }
+    .switch-label {
+      font-weight: 600;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--border);
+      transition: .2s;
+      border-radius: 22px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: var(--primary);
+    }
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+    .footer {
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">Grid Optimizer</div>
+    <div class="status-badge"><span class="status-dot"></span>Active</div>
+  </div>
+
+  <div class="switch-row">
+    <span class="switch-label">Enable Optimizer</span>
+    <label class="switch">
+      <input type="checkbox" id="enabled" checked>
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="field">
+    <label for="aspectRatio">Tile Aspect Ratio</label>
+    <select id="aspectRatio">
+      <option value="1.7777777777777777" selected>16:9 (Standard Widescreen)</option>
+      <option value="1.3333333333333333">4:3 (Compact)</option>
+      <option value="1">1:1 (Square)</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="gap">Tile Gap (<span id="gapVal">10px</span>)</label>
+    <select id="gap">
+      <option value="6">Tight (6px)</option>
+      <option value="10" selected>Balanced (10px)</option>
+      <option value="14">Spacious (14px)</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="maxCols">Max Columns Cap</label>
+    <select id="maxCols">
+      <option value="0" selected>Auto (Optimal packing)</option>
+      <option value="3">Max 3 Columns</option>
+      <option value="4">Max 4 Columns</option>
+      <option value="5">Max 5 Columns</option>
+      <option value="6">Max 6 Columns</option>
+    </select>
+  </div>
+
+  <div class="footer">
+    connect.brototype.com/j/*
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

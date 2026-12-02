@@ -1,0 +1,167 @@
+/* ==========================================================================
+   Brototype Connect Grid Optimizer - Clean Layout Engine
+   ========================================================================== */
+
+/* 1. Neutralize hardcoded, destructive media queries from Brototype bundle */
+@media (max-width: 900px), (max-width: 600px), (max-width: 420px) {
+  .r-tiles-grid {
+    grid-template-columns: none !important;
+  }
+}
+
+/* 2. Transform .r-tiles-grid into an auto-centering aspect-preserving container */
+.r-tiles-grid {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-content: center !important;
+  align-items: center !important;
+  overflow: hidden !important;
+  gap: var(--bc-gap, 10px) !important;
+  padding: 0 !important;
+  margin: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* 3. Participant Tile Bounds and Geometry */
+.r-tiles-grid .r-tile {
+  width: var(--bc-tile-w, 100%) !important;
+  height: var(--bc-tile-h, 100%) !important;
+  flex: 0 0 var(--bc-tile-w, 100%) !important;
+  aspect-ratio: var(--bc-aspect, 16 / 9) !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  position: relative !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  container-type: size !important;
+  will-change: transform !important;
+}
+
+/* Single participant full-fit override */
+.r-tiles-grid > .r-tile:only-child {
+  width: var(--bc-tile-w, min(100cqw, calc(100cqh * 16 / 9))) !important;
+  height: var(--bc-tile-h, auto) !important;
+  flex: 0 0 var(--bc-tile-w, min(100cqw, calc(100cqh * 16 / 9))) !important;
+}
+
+/* 4. Fix Empty Tiles (Avatar mode) - Stop duplicate names and vertical collisions */
+.r-tile-empty {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+
+.r-tile-empty .r-tile-avatar {
+  padding: clamp(6px, 4cqh, 24px) !important;
+  gap: clamp(4px, 2.5cqh, 12px) !important;
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 0 !important;
+}
+
+/* Remove redundant name under avatar circle to avoid vertical collision */
+.r-tile-empty .r-avatar-name {
+  display: none !important;
+}
+
+/* Position bottom name bar identically to live video tiles */
+.r-tile-empty .r-tile-bottom {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, transparent 100%) !important;
+  padding: 22px 10px 8px !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.r-tile-empty .r-tile-name {
+  color: #ffffff !important;
+  font-size: clamp(10px, 11px + 0.4cqw, 13px) !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Dynamic avatar scaling based on tile container size */
+.r-avatar-circle {
+  width: clamp(28px, min(80px, 44cqh), 88px) !important;
+  height: clamp(28px, min(80px, 44cqh), 88px) !important;
+  font-size: clamp(12px, min(28px, 18cqh), 32px) !important;
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+}
+
+/* 5. Density-Aware Controls & Badges (Compact & Tiny modes) */
+.r-tiles-grid[data-tile-density="compact"] .r-tile-top {
+  top: 6px !important;
+  left: 6px !important;
+  gap: 4px !important;
+}
+
+.r-tiles-grid[data-tile-density="compact"] .r-badge {
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  line-height: 1.2 !important;
+}
+
+.r-tiles-grid[data-tile-density="compact"] .r-pin-btn {
+  top: 4px !important;
+  right: 4px !important;
+  width: 22px !important;
+  height: 22px !important;
+}
+
+.r-tiles-grid[data-tile-density="compact"] .r-pin-btn svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.r-tiles-grid[data-tile-density="compact"] .r-tile-bottom {
+  padding: 16px 8px 4px !important;
+}
+
+.r-tiles-grid[data-tile-density="compact"] .r-tile-name {
+  font-size: 11px !important;
+}
+
+/* Ultra-compact / Tiny mode for 20+ participants */
+.r-tiles-grid[data-tile-density="tiny"] .r-tile-top {
+  top: 4px !important;
+  left: 4px !important;
+  gap: 2px !important;
+}
+
+.r-tiles-grid[data-tile-density="tiny"] .r-badge {
+  font-size: 9px !important;
+  padding: 1px 4px !important;
+}
+
+.r-tiles-grid[data-tile-density="tiny"] .r-badge-muted {
+  font-size: 0 !important;
+  padding: 3px !important;
+}
+
+.r-tiles-grid[data-tile-density="tiny"] .r-badge-muted svg {
+  width: 9px !important;
+  height: 9px !important;
+}
+
+.r-tiles-grid[data-tile-density="tiny"] .r-tile-bottom {
+  padding: 12px 6px 2px !important;
+}
+
+.r-tiles-grid[data-tile-density="tiny"] .r-tile-name {
+  font-size: 10px !important;
+}
