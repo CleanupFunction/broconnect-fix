@@ -346,23 +346,26 @@
     const isDesktop = window.innerWidth > 768 && spotRect && spotRect.width > 0 && spotRect.height > 0;
     const gap = 8;
 
-    // Check if we have spare horizontal space next to a 16:9 main stage to expand side strip to 2 columns
+    // Check if we can expand side strip to 2 columns when there are overflow participants
     let useTwoCol = false;
-    let twoColWidth = 340;
+    let twoColWidth = 300;
     let maxVisible = 1;
 
     if (isDesktop) {
+      const safeSpotH = Math.max(0, spotRect.height - 4);
       const idealMainW = spotRect.height * (16 / 9);
       const spareForSide = spotRect.width - idealMainW - 10;
-      const oneColTileH = 200 * (9 / 16);
-      const oneColMax = Math.max(1, Math.floor((spotRect.height + gap) / (oneColTileH + gap)));
+      const oneColTileH = 198 * (9 / 16);
+      const oneColMax = Math.max(1, Math.floor((safeSpotH + gap) / (oneColTileH + gap)));
 
-      if (tiles.length > oneColMax && spareForSide >= 300) {
+      if (tiles.length > oneColMax && spotRect.width >= 960) {
         useTwoCol = true;
-        twoColWidth = Math.min(380, Math.floor(spareForSide));
-        const colW = (twoColWidth - gap - 2) / 2;
+        twoColWidth = spareForSide >= 300
+          ? Math.min(360, Math.floor(spareForSide))
+          : Math.min(320, Math.max(276, Math.floor(spotRect.width * 0.24)));
+        const colW = (twoColWidth - gap - 4) / 2;
         const twoColTileH = colW * (9 / 16);
-        const rowsFit = Math.max(1, Math.floor((spotRect.height + gap) / (twoColTileH + gap)));
+        const rowsFit = Math.max(1, Math.floor((safeSpotH + gap) / (twoColTileH + gap)));
         maxVisible = rowsFit * 2;
       } else {
         maxVisible = oneColMax;
@@ -380,7 +383,7 @@
       const isRow = sideStyle.flexDirection === 'row';
       const actualGap = parseFloat(sideStyle.gap || '8') || 8;
       const rect = currentSide.getBoundingClientRect();
-      const availSpan = isRow ? rect.width : rect.height;
+      const availSpan = (isRow ? rect.width : rect.height) - 4;
       if (availSpan <= 0) return;
 
       const tileSpan = isRow
