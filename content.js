@@ -2,7 +2,7 @@
  * Brototype Connect Grid Optimizer - Content Script
  * Automatically optimizes video tile packing and layout on connect.brototype.com/j/*
  * With Google Meet-style smooth FLIP (First, Last, Invert, Play) gliding animations
- * using the Web Animations API (position + scale) for zero-overlap transitions.
+ * and uncropped Spotlight + "+N more" side strip overflow handling.
  */
 
 (function () {
@@ -17,7 +17,7 @@
     animate: true
   };
 
-  // State management
+  // Grid state management
   let currentGrid = null;
   let currentVideoArea = null;
   let resizeObserver = null;
@@ -25,6 +25,14 @@
   let rafId = null;
   let lastLayoutKey = '';
   const activeAnimations = new WeakMap();
+
+  // Spotlight side-strip state management
+  let currentSide = null;
+  let sideResizeObserver = null;
+  let sideMutationObserver = null;
+  let sideRafId = null;
+  let sideExpanded = false;
+  let ignoreSideMutation = false;
 
   // Load user settings if available
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
@@ -36,6 +44,7 @@
       if (items.animate !== undefined) config.animate = items.animate;
       lastLayoutKey = '';
       scheduleUpdate();
+      scheduleSideUpdate();
     });
 
     chrome.storage.onChanged.addListener((changes, namespace) => {
@@ -47,6 +56,7 @@
         if (changes.animate) config.animate = changes.animate.newValue;
         lastLayoutKey = '';
         scheduleUpdate();
+        scheduleSideUpdate();
       }
     });
   }
@@ -266,9 +276,119 @@
     }
   }
 
+  /**
+   * Google Meet-style Spotlight Side Strip ("+N more" overflow management)
+   */
+  function removeMoreTile(sideEl) {
+    const existing = sideEl.querySelector('.bc-more-tile');
+    if (existing) {
+      ignoreSideMutation = true;
+      existing.remove();
+      ignoreSideMutation = false;
+    }
+  }
+
+  function getOrCreateMoreTile(sideEl) {
+    let btn = sideEl.querySelector('.bc-more-tile');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bc-more-tile';
+      btn.addEventListener('click', () => {
+        sideExpanded = !sideExpanded;
+        applySpotlightLayout();
+      });
+      ignoreSideMutation = true;
+      sideEl.appendChild(btn);
+      ignoreSideMutation = false;
+    }
+    return btn;
+  }
+
+  function applySpotlightLayout() {
+    if (!currentSide) return;
+
+    const tiles = Array.from(currentSide.querySelectorAll(':scope > .r-tile'));
+
+    if (!config.enabled || tiles.length === 0) {
+      for (const tile of tiles) tile.classList.remove('bc-side-hidden');
+      currentSide.classList.remove('bc-side-expanded');
+      removeMoreTile(currentSide);
+      return;
+    }
+
+    const sideStyle = window.getComputedStyle(currentSide);
+    const isRow = sideStyle.flexDirection === 'row';
+    const gap = parseFloat(sideStyle.gap || '8') || 8;
+    const rect = currentSide.getBoundingClientRect();
+
+    const availSpan = isRow ? rect.width : rect.height;
+    if (availSpan <= 0) return;
+
+    // Determine single side tile span along the main axis
+    const tileSpan = isRow
+      ? 140
+      : (currentSide.clientWidth - parseFloat(sideStyle.paddingRight || '0')) * (9 / 16);
+
+    const maxVisible = Math.max(1, Math.floor((availSpan + gap) / (tileSpan + gap)));
+
+    if (tiles.length <= maxVisible) {
+      sideExpanded = false;
+      currentSide.classList.remove('bc-side-expanded');
+      for (const tile of tiles) tile.classList.remove('bc-side-hidden');
+      removeMoreTile(currentSide);
+      return;
+    }
+
+    if (sideExpanded) {
+      currentSide.classList.add('bc-side-expanded');
+      for (const tile of tiles) tile.classList.remove('bc-side-hidden');
+
+      const btn = getOrCreateMoreTile(currentSide);
+      btn.className = 'bc-more-tile bc-more-tile-less';
+      btn.title = 'Collapse participant strip';
+      btn.innerHTML = '<span class="bc-more-label">Show less</span>';
+      return;
+    }
+
+    currentSide.classList.remove('bc-side-expanded');
+    const visibleCount = Math.max(1, maxVisible - 1);
+    const hiddenTiles = tiles.slice(visibleCount);
+
+    tiles.forEach((tile, index) => {
+      if (index < visibleCount) {
+        tile.classList.remove('bc-side-hidden');
+      } else {
+        tile.classList.add('bc-side-hidden');
+      }
+    });
+
+    const hiddenCount = hiddenTiles.length;
+    const initials = hiddenTiles.slice(0, 3).map((t) => {
+      const name = t.querySelector('.r-tile-name')?.textContent?.trim() ||
+                   t.querySelector('.r-avatar-name')?.textContent?.trim() || '?';
+      return name.charAt(0).toUpperCase();
+    });
+
+    const btn = getOrCreateMoreTile(currentSide);
+    btn.className = 'bc-more-tile';
+    btn.title = `Show ${hiddenCount} more participants`;
+    btn.innerHTML = `
+      <div class="bc-more-avatars">
+        ${initials.map((ch) => `<span class="bc-more-avatar">${ch}</span>`).join('')}
+      </div>
+      <span class="bc-more-label">+${hiddenCount} more</span>
+    `;
+  }
+
   function scheduleUpdate() {
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(applyLayout);
+  }
+
+  function scheduleSideUpdate() {
+    if (sideRafId) cancelAnimationFrame(sideRafId);
+    sideRafId = requestAnimationFrame(applySpotlightLayout);
   }
 
   function attachToGrid(gridElement) {
@@ -311,6 +431,46 @@
     lastLayoutKey = '';
   }
 
+  function attachToSpotlightSide(sideElement) {
+    if (currentSide === sideElement) return;
+
+    detachSpotlightSide();
+    currentSide = sideElement;
+    sideExpanded = false;
+
+    sideResizeObserver = new ResizeObserver(() => {
+      scheduleSideUpdate();
+    });
+    sideResizeObserver.observe(currentSide);
+
+    sideMutationObserver = new MutationObserver(() => {
+      if (ignoreSideMutation) return;
+      scheduleSideUpdate();
+    });
+    sideMutationObserver.observe(currentSide, {
+      childList: true,
+      subtree: false
+    });
+
+    scheduleSideUpdate();
+  }
+
+  function detachSpotlightSide() {
+    if (sideResizeObserver) {
+      sideResizeObserver.disconnect();
+      sideResizeObserver = null;
+    }
+    if (sideMutationObserver) {
+      sideMutationObserver.disconnect();
+      sideMutationObserver = null;
+    }
+    if (currentSide) {
+      removeMoreTile(currentSide);
+    }
+    currentSide = null;
+    sideExpanded = false;
+  }
+
   function initRoomWatcher() {
     const checkExisting = () => {
       const grid = document.querySelector('.r-tiles-grid');
@@ -318,6 +478,13 @@
         attachToGrid(grid);
       } else if (currentGrid) {
         detachGrid();
+      }
+
+      const side = document.querySelector('.r-spotlight-side');
+      if (side) {
+        attachToSpotlightSide(side);
+      } else if (currentSide) {
+        detachSpotlightSide();
       }
     };
 
