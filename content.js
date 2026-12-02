@@ -31,6 +31,7 @@
   let mutationObserver = null;
   let rafId = null;
   let lastLayoutKey = '';
+  let prevRects = new Map();
   const activeAnimations = new WeakMap();
 
   // Spotlight side-strip state management
@@ -178,6 +179,7 @@
       currentGrid.style.removeProperty('--bc-aspect');
       currentGrid.removeAttribute('data-tile-density');
       lastLayoutKey = '';
+      prevRects = new Map();
       return;
     }
 
@@ -199,11 +201,15 @@
     const isInitialLayout = lastLayoutKey === '';
     lastLayoutKey = layoutKey;
 
-    // FLIP Step 1: FIRST - Record current visual rects (including any mid-flight transform)
+    // FLIP Step 1: FIRST - Use cached settled rects from the previous layout
+    // so container resizes never pollute `first` with an intermediate flex-wrap reflow.
     const firstRects = new Map();
     if (config.animate && !isInitialLayout) {
       for (const tile of tiles) {
-        firstRects.set(tile, tile.getBoundingClientRect());
+        const cached = prevRects.get(tile);
+        if (cached) {
+          firstRects.set(tile, cached);
+        }
       }
     }
 
@@ -234,58 +240,63 @@
       currentGrid.setAttribute('data-tile-density', 'normal');
     }
 
-    // FLIP Step 3 & 4: INVERT & PLAY synchronously (zero 1-frame flash, zero overlap)
-    if (config.animate && !isInitialLayout) {
-      for (const tile of tiles) {
-        const first = firstRects.get(tile);
-        const last = tile.getBoundingClientRect();
+    // Measure true settled rects and cache for the next transition
+    const nextRects = new Map();
+    for (const tile of tiles) {
+      const last = tile.getBoundingClientRect();
+      nextRects.set(tile, last);
 
-        if (!first || first.width === 0 || first.height === 0) {
-          const anim = tile.animate(
-            [
-              { transform: 'scale(0.85)', opacity: 0 },
-              { transform: 'scale(1)', opacity: 1 }
-            ],
+      if (!config.animate || isInitialLayout) continue;
+
+      const first = firstRects.get(tile);
+
+      if (!first || first.width === 0 || first.height === 0) {
+        const anim = tile.animate(
+          [
+            { transform: 'scale(0.85)', opacity: 0 },
+            { transform: 'scale(1)', opacity: 1 }
+          ],
+          {
+            duration: 280,
+            easing: 'cubic-bezier(0.2, 0, 0, 1)'
+          }
+        );
+        activeAnimations.set(tile, anim);
+        continue;
+      }
+
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      const sx = last.width > 0 ? first.width / last.width : 1;
+      const sy = last.height > 0 ? first.height / last.height : 1;
+
+      if (
+        Math.abs(dx) > 0.5 ||
+        Math.abs(dy) > 0.5 ||
+        Math.abs(sx - 1) > 0.01 ||
+        Math.abs(sy - 1) > 0.01
+      ) {
+        const anim = tile.animate(
+          [
             {
-              duration: 280,
-              easing: 'cubic-bezier(0.2, 0, 0, 1)'
-            }
-          );
-          activeAnimations.set(tile, anim);
-          continue;
-        }
-
-        const dx = first.left - last.left;
-        const dy = first.top - last.top;
-        const sx = last.width > 0 ? first.width / last.width : 1;
-        const sy = last.height > 0 ? first.height / last.height : 1;
-
-        if (
-          Math.abs(dx) > 0.5 ||
-          Math.abs(dy) > 0.5 ||
-          Math.abs(sx - 1) > 0.01 ||
-          Math.abs(sy - 1) > 0.01
-        ) {
-          const anim = tile.animate(
-            [
-              {
-                transformOrigin: 'top left',
-                transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`
-              },
-              {
-                transformOrigin: 'top left',
-                transform: 'translate(0px, 0px) scale(1, 1)'
-              }
-            ],
+              transformOrigin: 'top left',
+              transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`
+            },
             {
-              duration: 300,
-              easing: 'cubic-bezier(0.2, 0, 0, 1)'
+              transformOrigin: 'top left',
+              transform: 'translate(0px, 0px) scale(1, 1)'
             }
-          );
-          activeAnimations.set(tile, anim);
-        }
+          ],
+          {
+            duration: 300,
+            easing: 'cubic-bezier(0.2, 0, 0, 1)'
+          }
+        );
+        activeAnimations.set(tile, anim);
       }
     }
+
+    prevRects = nextRects;
   }
 
   /**
@@ -463,7 +474,7 @@
     if (!currentVideoArea) return;
 
     resizeObserver = new ResizeObserver(() => {
-      scheduleUpdate();
+      applyLayout();
     });
     resizeObserver.observe(currentVideoArea);
 
@@ -490,6 +501,7 @@
     currentGrid = null;
     currentVideoArea = null;
     lastLayoutKey = '';
+    prevRects = new Map();
   }
 
   function attachToSpotlightSide(sideElement) {
