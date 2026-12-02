@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Connect Grid Optimizer</title>
+  <title>BroConnect Fix</title>
   <style>
     :root {
       --bg: #0f1117;
@@ -11,12 +11,11 @@
       --text: #f3f4f6;
       --muted: #9ca3af;
       --primary: #6366f1;
-      --primary-hover: #4f46e5;
     }
     body {
       margin: 0;
       padding: 16px;
-      width: 280px;
+      width: 260px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -26,74 +25,56 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
     .title {
       font-weight: 700;
       font-size: 14px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
     .status-badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       font-size: 11px;
       color: #10b981;
       background: rgba(16, 185, 129, 0.12);
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .status-badge.off {
+      color: var(--muted);
+      background: rgba(156, 163, 175, 0.12);
     }
     .status-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #10b981;
-    }
-    .field {
-      margin-bottom: 14px;
-    }
-    label {
-      display: block;
-      font-weight: 500;
-      color: var(--muted);
-      margin-bottom: 6px;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    select, input[type="range"] {
-      width: 100%;
-      box-sizing: border-box;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-      padding: 8px 10px;
-      font-size: 13px;
-      outline: none;
-    }
-    select:focus {
-      border-color: var(--primary);
+      background: currentColor;
     }
     .switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
-      padding: 8px 0;
+      padding: 6px 0;
     }
     .switch-label {
       font-weight: 600;
+    }
+    .switch-desc {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
     }
     .switch {
       position: relative;
       display: inline-block;
       width: 40px;
       height: 22px;
+      flex-shrink: 0;
     }
     .switch input {
       opacity: 0;
@@ -129,7 +110,7 @@
       transform: translateX(18px);
     }
     .footer {
-      margin-top: 16px;
+      margin-top: 14px;
       padding-top: 10px;
       border-top: 1px solid var(--border);
       font-size: 11px;
@@ -140,53 +121,19 @@
 </head>
 <body>
   <div class="header">
-    <div class="title">Grid Optimizer</div>
-    <div class="status-badge"><span class="status-dot"></span>Active</div>
+    <div class="title">BroConnect Fix</div>
+    <div class="status-badge" id="statusBadge"><span class="status-dot"></span><span id="statusText">Active</span></div>
   </div>
 
   <div class="switch-row">
-    <span class="switch-label">Enable Optimizer</span>
+    <div>
+      <div class="switch-label">Enable Fixes</div>
+      <div class="switch-desc">Turn off to restore default layout</div>
+    </div>
     <label class="switch">
       <input type="checkbox" id="enabled" checked>
       <span class="slider"></span>
     </label>
-  </div>
-
-  <div class="switch-row">
-    <span class="switch-label">Highlight Active Speaker</span>
-    <label class="switch">
-      <input type="checkbox" id="highlightSpeaker" checked>
-      <span class="slider"></span>
-    </label>
-  </div>
-
-  <div class="field">
-    <label for="aspectRatio">Tile Aspect Ratio</label>
-    <select id="aspectRatio">
-      <option value="1.7777777777777777" selected>16:9 (Standard Widescreen)</option>
-      <option value="1.3333333333333333">4:3 (Compact)</option>
-      <option value="1">1:1 (Square)</option>
-    </select>
-  </div>
-
-  <div class="field">
-    <label for="gap">Tile Gap (<span id="gapVal">10px</span>)</label>
-    <select id="gap">
-      <option value="6">Tight (6px)</option>
-      <option value="10" selected>Balanced (10px)</option>
-      <option value="14">Spacious (14px)</option>
-    </select>
-  </div>
-
-  <div class="field">
-    <label for="maxCols">Max Columns Cap</label>
-    <select id="maxCols">
-      <option value="0" selected>Auto (Optimal packing)</option>
-      <option value="3">Max 3 Columns</option>
-      <option value="4">Max 4 Columns</option>
-      <option value="5">Max 5 Columns</option>
-      <option value="6">Max 6 Columns</option>
-    </select>
   </div>
 
   <div class="footer">

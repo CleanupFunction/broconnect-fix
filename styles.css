@@ -2,6 +2,7 @@
    Brototype Connect Grid Optimizer - Clean Layout Engine
    ========================================================================== */
 
+html[data-bc-enabled="true"] {
 /* 1. Neutralize hardcoded, destructive media queries from Brototype bundle */
 @media (max-width: 900px), (max-width: 600px), (max-width: 420px) {
   .r-tiles-grid {
@@ -386,15 +387,6 @@
   animation: bc-bar-wave 0.68s ease-in-out 0.28s infinite;
 }
 
-@keyframes bc-bar-wave {
-  0%, 100% {
-    height: 4px;
-  }
-  50% {
-    height: calc(8px + var(--bc-audio-level, 0.5) * 6px);
-  }
-}
-
 .r-tiles-grid[data-tile-density="tiny"] .bc-speak-bars {
   width: 18px;
   height: 18px;
@@ -424,4 +416,14 @@
 
 .bc-more-tile.bc-more-speaking .bc-more-label {
   color: #8ab4f8;
+}
+}
+
+@keyframes bc-bar-wave {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: calc(8px + var(--bc-audio-level, 0.5) * 6px);
+  }
 }

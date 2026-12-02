@@ -19,6 +19,7 @@
   };
 
   function syncBridgeFlags() {
+    document.documentElement.dataset.bcEnabled = config.enabled ? 'true' : 'false';
     document.documentElement.dataset.bcHighlightSpeaker =
       config.enabled && config.highlightSpeaker ? 'true' : 'false';
   }
@@ -45,13 +46,8 @@
 
   // Load user settings if available
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
-    chrome.storage.sync.get(['enabled', 'aspectRatio', 'gap', 'maxCols', 'animate', 'highlightSpeaker'], (items) => {
+    chrome.storage.sync.get(['enabled'], (items) => {
       if (items.enabled !== undefined) config.enabled = items.enabled;
-      if (items.aspectRatio) config.aspectRatio = parseFloat(items.aspectRatio);
-      if (items.gap !== undefined) config.gap = parseInt(items.gap, 10);
-      if (items.maxCols !== undefined) config.maxCols = parseInt(items.maxCols, 10);
-      if (items.animate !== undefined) config.animate = items.animate;
-      if (items.highlightSpeaker !== undefined) config.highlightSpeaker = items.highlightSpeaker;
       syncBridgeFlags();
       lastLayoutKey = '';
       scheduleUpdate();
@@ -59,13 +55,8 @@
     });
 
     chrome.storage.onChanged.addListener((changes, namespace) => {
-      if (namespace === 'sync') {
-        if (changes.enabled) config.enabled = changes.enabled.newValue;
-        if (changes.aspectRatio) config.aspectRatio = parseFloat(changes.aspectRatio.newValue);
-        if (changes.gap) config.gap = parseInt(changes.gap.newValue, 10);
-        if (changes.maxCols) config.maxCols = parseInt(changes.maxCols.newValue, 10);
-        if (changes.animate) config.animate = changes.animate.newValue;
-        if (changes.highlightSpeaker) config.highlightSpeaker = changes.highlightSpeaker.newValue;
+      if (namespace === 'sync' && changes.enabled) {
+        config.enabled = changes.enabled.newValue;
         syncBridgeFlags();
         lastLayoutKey = '';
         scheduleUpdate();

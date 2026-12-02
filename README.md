@@ -26,7 +26,7 @@ A lightweight browser extension for Chrome, Brave, Edge, and Arc that fixes vide
 
 ### Option 2: Git Clone
 ```bash
-git clone https://github.com/z6nlabs/broconnect-fix.git
+git clone https://github.com/CleanupFunction/broconnect-fix.git
 ```
 Then follow steps 3–5 above and select the cloned `broconnect-fix` folder.
 
@@ -36,13 +36,8 @@ Then follow steps 3–5 above and select the cloned `broconnect-fix` folder.
 
 ## How to Use
 
-1. Join any meeting at `connect.brototype.com/j/<meeting-id>`. The extension activates automatically once you're inside the meeting room.
-2. Click the **BroConnect Fix** extension icon in your browser toolbar to customize:
-   - **Enable Optimizer:** Turn layout optimization on or off.
-   - **Highlight Active Speaker:** Toggle the speaking border, audio bars, and avatar halo.
-   - **Tile Aspect Ratio:** `16:9` (Widescreen), `4:3` (Compact), or `1:1` (Square).
-   - **Tile Gap:** Tight (`6px`), Balanced (`10px`), or Spacious (`14px`).
-   - **Max Columns Cap:** Auto (recommended) or cap at 3–6 columns.
+1. Join any meeting at `connect.brototype.com/j/<meeting-id>`. The fixes activate automatically once you're inside the meeting room.
+2. Click the **BroConnect Fix** icon in your browser toolbar anytime to **Enable** or **Disable** the fixes (turning it off restores the default Brototype Connect layout).
 
 ---
 
